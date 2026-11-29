@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroMono // Smart Agriculture & Irrigation Control</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        forest: {
+                            950: '#040d07',
+                            900: '#08180e',
+                            850: '#0b2214',
+                            800: '#0f2e1b',
+                            700: '#164227',
+                            600: '#1f5c36',
+                            500: '#2b7a48',
+                            400: '#45a86a',
+                            300: '#74d196',
+                            200: '#adebc3',
+                            100: '#dcf7e5',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* =====================================================================
+           DUAL-THEME ARCHITECTURE:
+           1. Default (Live Monitor): Monochromatic Dark Forest & Emerald Green
+           2. Simulation Mode (.theme-sim): Crisp White & Botanical Green Lab
+           ===================================================================== */
+        :root {
+            --bg-primary: #040d07;
+            --bg-panel: #08180e;
+            --border-line: #164227;
+            --accent-bright: #45a86a;
+            --accent-glow: rgba(69, 168, 106, 0.25);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: #dcf7e5;
+            background-image: 
+                linear-gradient(to right, rgba(22, 66, 39, 0.22) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(22, 66, 39, 0.22) 1px, transparent 1px);
+            background-size: 32px 32px;
+            transition: background-color 0.35s ease, color 0.35s ease;
+        }
+
+        /* Simulation Mode: Crisp White & Botanical Green Theme */
+        body.theme-sim {
+            background-color: #f4f9f6;
+            color: #0f2e1b;
+            background-image: 
+                linear-gradient(to right, rgba(43, 122, 72, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(43, 122, 72, 0.08) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Live Monitor Dark Monochromatic Panels */
+        .ag-panel {
+            background: linear-gradient(180deg, rgba(11, 34, 20, 0.92) 0%, rgba(8, 24, 14, 0.96) 100%);
+            border: 1px solid #164227;
+            box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(116, 209, 150, 0.08);
+            backdrop-filter: blur(8px);
+        }
+
+        .ag-panel-active {
+            border-color: #45a86a;
+            box-shadow: 0 0 20px rgba(69, 168, 106, 0.15), inset 0 1px 0 0 rgba(116, 209, 150, 0.18);
+        }
+
+        /* Simulation Lab White & Green Panels */
+        .sim-panel {
+            background: #ffffff;
+            border: 1px solid #cde7d6;
+            box-shadow: 0 6px 20px -4px rgba(15, 46, 27, 0.07), 0 1px 3px rgba(15, 46, 27, 0.04);
+        }
+
+        /* Dark Mode Range Sliders */
+        input[type="range"].ag-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #0f2e1b;
+            border-radius: 999px;
+            border: 1px solid #1f5c36;
+            outline: none;
+        }
+
+        input[type="range"].ag-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #74d196;
+            border: 2px solid #040d07;
+            box-shadow: 0 0 10px rgba(116, 209, 150, 0.6);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        input[type="range"].ag-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #adebc3;
+        }
+
+        /* Simulation White-Theme Range Sliders */
+        input[type="range"].sim-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 7px;
+            background: #e2f2e8;
+            border-radius: 999px;
+            border: 1px solid #b5dec4;
+            outline: none;
+        }
+
+        input[type="range"].sim-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 19px;
+            height: 19px;
+            border-radius: 50%;
+            background: #1f5c36;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(31, 92, 54, 0.35);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        input[type="range"].sim-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #2b7a48;
+        }
+
+        /* Animated Water Tank Waves */
+        @keyframes waveFlow {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .water-wave-back {
+            animation: waveFlow 7s linear infinite;
+        }
+
+        .water-wave-front {
+            animation: waveFlow 4.5s linear infinite;
+        }
+
+        /* Flow Pipeline Pulse Animation */
+        @keyframes pipeFlow {
+            0% { stroke-dashoffset: 24; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        .pipe-flowing {
+            stroke-dasharray: 6 6;
+            animation: pipeFlow 0.8s linear infinite;
+        }
+
+        /* Custom Scrollbars */
+        .ag-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .ag-scroll::-webkit-scrollbar-track {
+            background: #040d07;
+            border-radius: 4px;
+        }
+        .ag-scroll::-webkit-scrollbar-thumb {
+            background: #1f5c36;
+            border-radius: 4px;
+        }
+
+        .sim-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sim-scroll::-webkit-scrollbar-track {
+            background: #eef7f1;
+            border-radius: 4px;
+        }
+        .sim-scroll::-webkit-scrollbar-thumb {
+            background: #9ad1b0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body id="app-body" class="min-h-screen antialiased selection:bg-forest-500 selection:text-forest-950">
+
+    <!-- Top Status Toast Notification Banner (Replaces alert()) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+
+        <!-- ===================================================================
+             UNIFIED HEADER WITH INTERFACE SWITCHER (LIVE MONITOR vs SIMULATION)
+             =================================================================== -->
+        <header id="main-header" class="ag-panel rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 transition-all duration-300">
+            <div class="flex items-center gap-3.5">
+                <!-- Geometric Agritech Emblem -->
+                <div id="header-emblem" class="w-11 h-11 rounded-xl bg-forest-800 border border-forest-500/60 flex items-center justify-center shadow-inner shrink-0 transition-colors">
+                    <svg id="header-emblem-icon" class="w-6 h-6 text-forest-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 12v6m0-6c-1.5-2-4-2-4-2s0 2.5 2 4m2-2c1.5-2 4-2 4-2s0 2.5-2 4" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h1 id="header-title" class="text-lg sm:text-xl font-bold tracking-tight text-forest-100">
+                            AGROMONO <span id="header-version" class="text-forest-400 font-mono font-normal text-sm">// OS v4.4</span>
+                        </h1>
+                        <span id="system-health-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-forest-800 text-forest-300 border border-forest-600">
+                            <span id="system-health-dot" class="w-1.5 h-1.5 rounded-full bg-forest-300 animate-pulse"></span>
+                            <span id="system-health-text">TELEMETRY ONLINE</span>
+                        </span>
+                    </div>
+                    <p id="header-subtitle" class="text-xs sm:text-sm text-forest-300/75 mt-0.5">
+                        Sector 04 Greenhouse & Open-Field Sensor Hydro-Control
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Header Controls: Primary Interface Switcher + Mode Toggle -->
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- PRIMARY INTERFACE MODE SWITCHER: LIVE MONITOR vs SIMULATION LAB -->
+                <div id="interface-switcher-box" class="bg-forest-950 p-1 rounded-xl border border-forest-700 flex items-center">
+                    <button id="tab-live-btn" onclick="switchInterface('LIVE')" class="px-3.5 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all bg-forest-400 text-forest-950 shadow flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-forest-950 animate-pulse"></span>
+                        LIVE MONITOR
+                    </button>
+                    <button id="tab-sim-btn" onclick="switchInterface('SIMULATION')" class="px-3.5 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all text-forest-300/75 hover:text-forest-100 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                        </svg>
+                        SIMULATION LAB
+                    </button>
+                </div>
+
+                <!-- Master Controller Logic Switch (AUTO vs MANUAL) -->
+                <div id="controller-mode-box" class="bg-forest-950 p-1 rounded-xl border border-forest-700 flex items-center">
+                    <button id="mode-auto-btn" onclick="setMasterMode('AUTO')" class="px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all bg-forest-500 text-forest-950 shadow">
+                        AUTO
+                    </button>
+                    <button id="mode-manual-btn" onclick="setMasterMode('MANUAL')" class="px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all text-forest-300/70 hover:text-forest-100">
+                        MANUAL
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===================================================================
+             INTERFACE 1: LIVE MONITOR VIEW (DARK FOREST & EMERALD MONOCHROME)
+             Clean sensor telemetry + hydraulic control (No camera hardware)
+             =================================================================== -->
+        <main id="live-monitor-view" class="space-y-6">
+
+            <!-- Top Row: 3 Core Sensor Telemetry Cards (Temperature, Water Tank, UV Presence) -->
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+                <!-- 1. TEMPERATURE MONITORING CARD -->
+                <div class="ag-panel rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-forest-300">
+                                <svg class="w-4 h-4 text-forest-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+                                </svg>
+                                <span class="text-xs font-mono uppercase tracking-wider font-semibold">Ambient Canopy Temp</span>
+                            </div>
+                            <span id="temp-status-badge" class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-forest-800 text-forest-200 border border-forest-500">
+                                OPTIMAL
+                            </span>
+                        </div>
+
+                        <div class="mt-4 flex items-baseline justify-between">
+                            <div class="flex items-baseline gap-1">
+                                <span id="temp-value" class="text-4xl sm:text-5xl font-mono font-bold tracking-tight text-forest-100">24.6</span>
+                                <span class="text-xl font-mono text-forest-400">°C</span>
+                            </div>
+                            <div class="text-right font-mono text-xs text-forest-300/75 space-y-0.5">
+                                <div>MIN: <span id="temp-min" class="text-forest-200">19.2°C</span></div>
+                                <div>MAX: <span id="temp-max" class="text-forest-200">26.4°C</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live SVG Sparkline Chart -->
+                    <div class="mt-5 pt-3 border-t border-forest-800">
+                        <div class="flex items-center justify-between text-[11px] font-mono text-forest-400 mb-1.5">
+                            <span>THERMAL TREND (20 SAMPLES)</span>
+                            <span id="temp-threshold-indicator">TRIG &gt; 28.0°C</span>
+                        </div>
+                        <div class="w-full h-20 bg-forest-950/80 rounded-xl border border-forest-800/90 p-1.5 overflow-hidden relative">
+                            <svg id="temp-sparkline" class="w-full h-full" viewBox="0 0 280 64" preserveAspectRatio="none">
+                                <defs>
+                                    <linearGradient id="tempAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#45a86a" stop-opacity="0.45" />
+                                        <stop offset="100%" stop-color="#08180e" stop-opacity="0.0" />
+                                    </linearGradient>
+                                </defs>
+                                <line id="spark-threshold-line" x1="0" y1="20" x2="280" y2="20" stroke="#74d196" stroke-width="1" stroke-dasharray="3 3" opacity="0.5" />
+                                <path id="spark-area" d="" fill="url(#tempAreaGrad)" />
+                                <path id="spark-line" d="" fill="none" stroke="#74d196" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                                <circle id="spark-dot" cx="280" cy="32" r="3.5" fill="#dcf7e5" stroke="#040d07" stroke-width="1.5" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. WATER LEVEL MONITORING CARD -->
+                <div id="water-card" class="ag-panel rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-forest-300">
+                                <svg class="w-4 h-4 text-forest-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                                </svg>
+                                <span class="text-xs font-mono uppercase tracking-wider font-semibold">Reservoir Tank Level</span>
+                            </div>
+                            <span id="water-status-badge" class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-forest-800 text-forest-200 border border-forest-500">
+                                NOMINAL
+                            </span>
+                        </div>
+
+                        <div class="mt-4 flex items-center gap-5">
+                            <!-- Visual Monochromatic Tank Container -->
+                            <div class="relative w-24 h-36 rounded-xl bg-forest-950 border-2 border-forest-600 overflow-hidden shrink-0 shadow-inner">
+                                <div class="absolute inset-y-2 right-1.5 z-20 flex flex-col justify-between pointer-events-none">
+                                    <span class="w-2.5 h-[1px] bg-forest-300/60"></span>
+                                    <span class="w-1.5 h-[1px] bg-forest-300/40"></span>
+                                    <span class="w-2.5 h-[1px] bg-forest-300/60"></span>
+                                    <span class="w-1.5 h-[1px] bg-forest-300/40"></span>
+                                    <span class="w-2.5 h-[1px] bg-forest-300/60"></span>
+                                </div>
+
+                                <div id="tank-cutoff-line" class="absolute left-0 right-0 border-t border-dashed border-forest-200/80 z-20 transition-all duration-300" style="bottom: 20%;">
+                                    <span class="text-[9px] font-mono text-forest-200 bg-forest-950/90 px-1 rounded-r">MIN</span>
+                                </div>
+
+                                <div id="tank-water-fill" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-forest-600 to-forest-400 transition-all duration-500 ease-out" style="height: 74%;">
+                                    <svg class="absolute -top-2.5 left-0 w-[200%] h-3 text-forest-400 water-wave-front" viewBox="0 0 200 12" preserveAspectRatio="none">
+                                        <path d="M0 6 Q 25 0, 50 6 T 100 6 T 150 6 T 200 6 L 200 12 L 0 12 Z" fill="currentColor" />
+                                    </svg>
+                                    <svg class="absolute -top-3 left-0 w-[200%] h-3.5 text-forest-300/40 water-wave-back" viewBox="0 0 200 12" preserveAspectRatio="none">
+                                        <path d="M0 6 Q 25 12, 50 6 T 100 6 T 150 6 T 200 6 L 200 12 L 0 12 Z" fill="currentColor" />
+                                    </svg>
+                                </div>
+
+                                <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                                    <span id="tank-inner-pct" class="font-mono font-bold text-sm text-forest-100 drop-shadow-[0_1px_2px_rgba(4,13,7,0.95)]">74%</span>
+                                </div>
+                            </div>
+
+                            <!-- Numeric Water Details -->
+                            <div class="flex-1 space-y-2.5">
+                                <div>
+                                    <div class="text-3xl sm:text-4xl font-mono font-bold text-forest-100">
+                                        <span id="water-liters">3,700</span><span class="text-base text-forest-400 ml-1">L</span>
+                                    </div>
+                                    <div class="text-xs font-mono text-forest-300/75">CAPACITY: 5,000 L MAX</div>
+                                </div>
+
+                                <div class="p-2.5 rounded-xl bg-forest-950/90 border border-forest-800 space-y-1 text-xs font-mono">
+                                    <div class="flex justify-between">
+                                        <span class="text-forest-400">SAFETY CUTOFF:</span>
+                                        <span id="water-cutoff-readout" class="text-forest-200 font-semibold">20%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-forest-400">REFILL VALVE:</span>
+                                        <span id="refill-status-text" class="text-forest-300">STANDBY</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-forest-800 flex items-center justify-between gap-2">
+                        <span id="water-alert-msg" class="text-xs font-mono text-forest-300/80 truncate">Pump intake pressure optimal</span>
+                        <button onclick="refillTank()" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-forest-800 hover:bg-forest-700 text-forest-200 border border-forest-600 transition shrink-0">
+                            + REFILL TANK
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. UV PRESENCE LEVEL DETECTION CARD -->
+                <div class="ag-panel rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-forest-300">
+                                <svg class="w-4 h-4 text-forest-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="4" />
+                                    <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                                </svg>
+                                <span class="text-xs font-mono uppercase tracking-wider font-semibold">UV Presence Detection</span>
+                            </div>
+                            <span class="text-xs font-mono text-forest-400">SENSOR UV-B/A</span>
+                        </div>
+
+                        <div class="mt-4">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <div class="text-[11px] font-mono uppercase tracking-widest text-forest-400 mb-1">DETECTED UV STATE</div>
+                                    <div id="uv-state-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl text-2xl sm:text-3xl font-mono font-bold tracking-wider bg-forest-500/20 text-forest-200 border-2 border-forest-400 shadow-[0_0_18px_rgba(69,168,106,0.22)]">
+                                        <span id="uv-state-dot" class="w-3 h-3 rounded-full bg-forest-300"></span>
+                                        <span id="uv-state-label">OPTIMAL</span>
+                                    </div>
+                                </div>
+                                <div class="text-right font-mono">
+                                    <div class="text-2xl sm:text-3xl font-bold text-forest-100"><span id="uv-index-val">5.4</span></div>
+                                    <div class="text-xs text-forest-400">UV INDEX</div>
+                                </div>
+                            </div>
+
+                            <!-- 3-Tier Monochromatic Segmented Indicator Bar -->
+                            <div class="mt-4 grid grid-cols-3 gap-1.5">
+                                <div id="uv-seg-low" class="py-1.5 px-2 rounded-lg text-center font-mono text-xs font-bold border border-forest-800 bg-forest-950/70 text-forest-400/50 transition-all">
+                                    LOW
+                                </div>
+                                <div id="uv-seg-optimal" class="py-1.5 px-2 rounded-lg text-center font-mono text-xs font-bold border border-forest-400 bg-forest-700/50 text-forest-100 shadow-sm transition-all">
+                                    OPTIMAL
+                                </div>
+                                <div id="uv-seg-high" class="py-1.5 px-2 rounded-lg text-center font-mono text-xs font-bold border border-forest-800 bg-forest-950/70 text-forest-400/50 transition-all">
+                                    HIGH
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-forest-800">
+                        <div class="p-2.5 rounded-xl bg-forest-950/90 border border-forest-800 flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-forest-300 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div class="text-xs leading-relaxed">
+                                <span class="font-mono font-semibold text-forest-200 block" id="uv-action-title">PHOTOSYNTHESIS PEAK</span>
+                                <span class="text-forest-300/80" id="uv-action-desc">Balanced solar radiation. Standard evapotranspiration watering schedule active.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Middle Row: Irrigation Zone 1–3 Actuators & Automation Threshold Rules -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                <!-- Left 7 Cols: Watering & Hydraulic Distribution (Zones 1-3 + 10s Quick Pulse) -->
+                <div class="lg:col-span-7 ag-panel rounded-2xl p-5 flex flex-col justify-between space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-forest-100 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-forest-400"></span>
+                                Watering & Hydraulic Distribution
+                            </h2>
+                            <p class="text-xs text-forest-300/75 mt-0.5">Control main pump and irrigation zones 1–3 or trigger a 10s pulse</p>
+                        </div>
+
+                        <button id="btn-quick-pulse" onclick="triggerQuickPulse()" class="px-4 py-2.5 rounded-xl text-xs font-mono font-bold tracking-wider uppercase bg-forest-400 hover:bg-forest-300 text-forest-950 transition shadow-[0_0_15px_rgba(69,168,106,0.3)] flex items-center justify-center gap-2 shrink-0">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            <span id="pulse-btn-label">QUICK WATER PULSE (10S)</span>
+                        </button>
+                    </div>
+
+                    <!-- Live Hydraulic Flow Schematic SVG -->
+                    <div class="bg-forest-950/90 border border-forest-800 rounded-xl p-3.5">
+                        <div class="flex items-center justify-between text-[11px] font-mono text-forest-400 mb-2">
+                            <span>HYDRAULIC MANIFOLD FLOW TELEMETRY</span>
+                            <span id="flow-rate-display" class="text-forest-200 font-semibold">FLOW: 0.0 L/MIN</span>
+                        </div>
+                        <svg class="w-full h-24" viewBox="0 0 560 90" fill="none">
+                            <!-- Source Reservoir Node -->
+                            <rect x="8" y="25" width="76" height="40" rx="8" fill="#0b2214" stroke="#2b7a48" stroke-width="1.5" />
+                            <text x="46" y="43" text-anchor="middle" fill="#adebc3" font-family="JetBrains Mono" font-size="10" font-weight="bold">TANK 01</text>
+                            <text id="svg-tank-pct" x="46" y="56" text-anchor="middle" fill="#74d196" font-family="JetBrains Mono" font-size="9">74% LVL</text>
+
+                            <!-- Pipe: Tank to Main Pump -->
+                            <line x1="84" y1="45" x2="155" y2="45" stroke="#164227" stroke-width="4" />
+                            <line id="pipe-tank-pump" x1="84" y1="45" x2="155" y2="45" stroke="#45a86a" stroke-width="3" opacity="0.2" />
+
+                            <!-- Main Pump Node -->
+                            <rect id="svg-pump-box" x="155" y="21" width="96" height="48" rx="10" fill="#0b2214" stroke="#2b7a48" stroke-width="1.5" />
+                            <text x="203" y="42" text-anchor="middle" fill="#dcf7e5" font-family="JetBrains Mono" font-size="10" font-weight="bold">MAIN PUMP</text>
+                            <text id="svg-pump-state" x="203" y="56" text-anchor="middle" fill="#45a86a" font-family="JetBrains Mono" font-size="9">IDLE</text>
+
+                            <!-- Manifold Split Lines -->
+                            <path d="M 251 45 L 295 45 L 295 22 L 355 22" stroke="#164227" stroke-width="3.5" fill="none" />
+                            <path d="M 295 45 L 295 68 L 355 68" stroke="#164227" stroke-width="3.5" fill="none" />
+
+                            <!-- Animated Flow Overlay Paths -->
+                            <path id="pipe-zone-a" d="M 251 45 L 295 45 L 295 22 L 355 22" stroke="#74d196" stroke-width="2.5" fill="none" opacity="0.15" />
+                            <path id="pipe-zone-b" d="M 251 45 L 295 45 L 295 68 L 355 68" stroke="#74d196" stroke-width="2.5" fill="none" opacity="0.15" />
+
+                            <!-- Zone 2: Sprinkler Valve -->
+                            <rect id="svg-zonea-box" x="355" y="6" width="195" height="32" rx="8" fill="#0b2214" stroke="#1f5c36" stroke-width="1.5" />
+                            <text x="368" y="26" fill="#dcf7e5" font-family="JetBrains Mono" font-size="10" font-weight="bold">Z2: OVERHEAD SPRINKLER</text>
+                            <text id="svg-zonea-state" x="538" y="26" text-anchor="end" fill="#45a86a" font-family="JetBrains Mono" font-size="9">CLOSED</text>
+
+                            <!-- Zone 3: Drip Irrigation Valve -->
+                            <rect id="svg-zoneb-box" x="355" y="52" width="195" height="32" rx="8" fill="#0b2214" stroke="#1f5c36" stroke-width="1.5" />
+                            <text x="368" y="72" fill="#dcf7e5" font-family="JetBrains Mono" font-size="10" font-weight="bold">Z3: ROOT DRIP MATRIX</text>
+                            <text id="svg-zoneb-state" x="538" y="72" text-anchor="end" fill="#45a86a" font-family="JetBrains Mono" font-size="9">CLOSED</text>
+                        </svg>
+                    </div>
+
+                    <!-- 3 Actuator Toggle Cards (Zone 1 Pump, Zone 2 Sprinklers, Zone 3 Drip) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <div id="card-pump" class="p-3.5 rounded-xl bg-forest-950/90 border border-forest-800 flex flex-col justify-between gap-3 transition-all">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-[11px] font-mono text-forest-400 block">ZONE 01 // PUMP</span>
+                                    <span class="text-sm font-bold text-forest-100">Main Water Pump</span>
+                                </div>
+                                <span id="badge-pump" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-forest-900 text-forest-400 border border-forest-700">OFF</span>
+                            </div>
+                            <button id="toggle-pump" onclick="toggleActuator('pump')" class="w-full py-2 px-3 rounded-lg text-xs font-mono font-bold border border-forest-600 bg-forest-900 hover:bg-forest-800 text-forest-200 transition flex items-center justify-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-forest-500" id="dot-pump"></span>
+                                <span id="label-pump">ENGAGE PUMP</span>
+                            </button>
+                        </div>
+
+                        <div id="card-sprinkler" class="p-3.5 rounded-xl bg-forest-950/90 border border-forest-800 flex flex-col justify-between gap-3 transition-all">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-[11px] font-mono text-forest-400 block">ZONE 02 // VALVE</span>
+                                    <span class="text-sm font-bold text-forest-100">Canopy Sprinklers</span>
+                                </div>
+                                <span id="badge-sprinkler" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-forest-900 text-forest-400 border border-forest-700">CLOSED</span>
+                            </div>
+                            <button id="toggle-sprinkler" onclick="toggleActuator('sprinkler')" class="w-full py-2 px-3 rounded-lg text-xs font-mono font-bold border border-forest-600 bg-forest-900 hover:bg-forest-800 text-forest-200 transition flex items-center justify-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-forest-500" id="dot-sprinkler"></span>
+                                <span id="label-sprinkler">OPEN VALVE</span>
+                            </button>
+                        </div>
+
+                        <div id="card-drip" class="p-3.5 rounded-xl bg-forest-950/90 border border-forest-800 flex flex-col justify-between gap-3 transition-all">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-[11px] font-mono text-forest-400 block">ZONE 03 // VALVE</span>
+                                    <span class="text-sm font-bold text-forest-100">Drip Irrigation</span>
+                                </div>
+                                <span id="badge-drip" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-forest-900 text-forest-400 border border-forest-700">CLOSED</span>
+                            </div>
+                            <button id="toggle-drip" onclick="toggleActuator('drip')" class="w-full py-2 px-3 rounded-lg text-xs font-mono font-bold border border-forest-600 bg-forest-900 hover:bg-forest-800 text-forest-200 transition flex items-center justify-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-forest-500" id="dot-drip"></span>
+                                <span id="label-drip">OPEN VALVE</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right 5 Cols: Automation Thresholds -->
+                <div class="lg:col-span-5 ag-panel rounded-2xl p-5 flex flex-col justify-between space-y-5">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-base sm:text-lg font-bold text-forest-100">Automation Thresholds</h2>
+                            <span id="auto-rule-status" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-forest-800 text-forest-300 border border-forest-600">
+                                RULES ACTIVE
+                            </span>
+                        </div>
+                        <p class="text-xs text-forest-300/75 mt-0.5">Configure autonomous irrigation triggers and pump protection</p>
+
+                        <div class="mt-5 space-y-4">
+                            <div class="p-3.5 rounded-xl bg-forest-950/80 border border-forest-800 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label for="slider-temp-thresh" class="text-xs font-mono font-semibold text-forest-200">
+                                        COOLING IRRIGATION TRIGGER
+                                    </label>
+                                    <span class="px-2 py-0.5 rounded bg-forest-800 text-forest-200 font-mono text-xs font-bold">
+                                        &gt; <span id="val-temp-thresh">28.0</span> °C
+                                    </span>
+                                </div>
+                                <input id="slider-temp-thresh" type="range" min="18" max="40" step="0.5" value="28.0" class="ag-slider" oninput="updateThresholds('LIVE')">
+                                <p class="text-[11px] text-forest-300/70">Automatically engages pump & canopy sprinklers above threshold.</p>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-forest-950/80 border border-forest-800 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label for="slider-water-cutoff" class="text-xs font-mono font-semibold text-forest-200">
+                                        LOW-TANK SAFETY CUTOFF
+                                    </label>
+                                    <span class="px-2 py-0.5 rounded bg-forest-800 text-forest-200 font-mono text-xs font-bold">
+                                        &lt; <span id="val-water-cutoff">20</span> %
+                                    </span>
+                                </div>
+                                <input id="slider-water-cutoff" type="range" min="5" max="50" step="1" value="20" class="ag-slider" oninput="updateThresholds('LIVE')">
+                                <p class="text-[11px] text-forest-300/70">Locks irrigation when reservoir drops below safety minimum.</p>
+                            </div>
+
+                            <label class="flex items-center justify-between p-3.5 rounded-xl bg-forest-950/80 border border-forest-800 cursor-pointer hover:border-forest-600 transition">
+                                <div>
+                                    <span class="text-xs font-mono font-semibold text-forest-200 block">HIGH-UV DRIP COMPENSATION</span>
+                                    <span class="text-[11px] text-forest-300/70">Activate root drip matrix when UV presence reaches HIGH</span>
+                                </div>
+                                <input id="check-uv-auto" type="checkbox" checked onchange="updateThresholds('LIVE')" class="w-5 h-5 rounded accent-forest-400 bg-forest-900 border-forest-600 cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-forest-900/70 border border-forest-700/80 flex items-center justify-between text-xs font-mono">
+                        <span class="text-forest-300">EVALUATOR:</span>
+                        <span id="evaluator-summary" class="text-forest-100 font-semibold truncate ml-2">STANDBY — CONDITIONS NOMINAL</span>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Bottom Row: Live Telemetry Event Log -->
+            <section class="ag-panel rounded-2xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base font-bold text-forest-100">Live Telemetry & Automation Event Log</h2>
+                        <span id="log-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-forest-800 text-forest-300 border border-forest-700">0 EVENTS</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="switchInterface('SIMULATION')" class="text-xs font-mono font-semibold text-forest-300 hover:text-forest-100 underline underline-offset-4">
+                            OPEN SIMULATION LAB →
+                        </button>
+                        <button onclick="clearEventLog()" class="text-xs font-mono text-forest-400 hover:text-forest-200 transition">
+                            CLEAR
+                        </button>
+                    </div>
+                </div>
+
+                <div id="event-log-container" class="ag-scroll max-h-48 overflow-y-auto bg-forest-950/95 rounded-xl border border-forest-800 p-3 space-y-2 font-mono text-xs">
+                    <!-- Log entries injected dynamically -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ===================================================================
+             INTERFACE 2: SIMULATION LAB VIEW (CRISP WHITE & BOTANICAL GREEN)
+             =================================================================== -->
+        <main id="simulation-lab-view" class="hidden space-y-6">
+
+            <!-- Top Simulation Banner & Scenario Presets Bar -->
+            <section class="sim-panel rounded-2xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold uppercase tracking-wider bg-forest-100 text-forest-700 border border-forest-300">
+                            SANDBOX ENVIRONMENT
+                        </span>
+                        <span class="text-xs font-mono text-forest-600">WHITE & GREEN LAB THEME</span>
+                    </div>
+                    <h2 class="text-lg sm:text-xl font-bold text-forest-900 mt-1">Agronomic Scenario & Stress-Test Simulator</h2>
+                    <p class="text-xs sm:text-sm text-forest-700/80">Inject synthetic weather, UV radiation, and tank levels to verify automated watering rules.</p>
+                </div>
+
+                <!-- Quick Scenario Presets + Clock Speed Multiplier -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="applySimScenario('OPTIMAL_MORNING')" class="px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-emerald-50 hover:bg-emerald-100 text-forest-800 border border-emerald-200 transition">
+                        🌱 OPTIMAL MORNING
+                    </button>
+                    <button onclick="applySimScenario('MIDDAY_HEATWAVE')" class="px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-emerald-50 hover:bg-emerald-100 text-forest-800 border border-emerald-200 transition">
+                        ☀️ MIDDAY HEATWAVE
+                    </button>
+                    <button onclick="applySimScenario('HIGH_UV_DROUGHT')" class="px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-emerald-50 hover:bg-emerald-100 text-forest-800 border border-emerald-200 transition">
+                        ⚡ HIGH UV + LOW TANK
+                    </button>
+                    <button onclick="applySimScenario('CLOUDY_COOL')" class="px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-emerald-50 hover:bg-emerald-100 text-forest-800 border border-emerald-200 transition">
+                        ☁️ COOL & OVERCAST
+                    </button>
+
+                    <!-- Simulation Time Speed Multiplier -->
+                    <div class="flex items-center bg-emerald-50 p-1 rounded-xl border border-emerald-200 ml-auto sm:ml-0">
+                        <span class="text-[10px] font-mono font-bold text-forest-700 px-2">SPEED:</span>
+                        <button id="sim-speed-1" onclick="setSimSpeed(1)" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-forest-600 text-white">1x</button>
+                        <button id="sim-speed-5" onclick="setSimSpeed(5)" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-forest-700 hover:bg-emerald-100">5x</button>
+                        <button id="sim-speed-10" onclick="setSimSpeed(10)" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-forest-700 hover:bg-emerald-100">10x</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Middle Grid: Left Sensor Injection Sliders | Right Interactive Greenhouse Digital Twin -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                <!-- Left 5 Cols: Synthetic Sensor Input Controls -->
+                <div class="lg:col-span-5 sim-panel rounded-2xl p-5 flex flex-col justify-between space-y-5">
+                    <div class="flex items-center justify-between border-b border-emerald-100 pb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-forest-900">1. Sensor Signal Generator</h3>
+                            <p class="text-xs text-forest-600">Adjust virtual sensor outputs in real time</p>
+                        </div>
+                        <button onclick="resetSimulation()" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-emerald-50 hover:bg-emerald-100 text-forest-700 border border-emerald-200 transition">
+                            RESET ALL
+                        </button>
+                    </div>
+
+                    <div class="space-y-5">
+                        <!-- Virtual Temperature Control -->
+                        <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-mono font-bold text-forest-800">AMBIENT TEMPERATURE</span>
+                                <span class="px-2.5 py-0.5 rounded-md bg-white border border-emerald-300 font-mono text-sm font-bold text-forest-700">
+                                    <span id="lab-temp-val">24.6</span> °C
+                                </span>
+                            </div>
+                            <input id="lab-temp-slider" type="range" min="10" max="42" step="0.2" value="24.6" class="sim-slider" oninput="manualSimTemp(this.value)">
+                            <div class="flex justify-between text-[10px] font-mono text-forest-600">
+                                <span>10°C (COLD)</span>
+                                <span>TRIG: <span id="lab-temp-trig-hint">28.0</span>°C</span>
+                                <span>42°C (EXTREME)</span>
+                            </div>
+                        </div>
+
+                        <!-- Virtual Water Level Control -->
+                        <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-mono font-bold text-forest-800">RESERVOIR WATER LEVEL</span>
+                                <span class="px-2.5 py-0.5 rounded-md bg-white border border-emerald-300 font-mono text-sm font-bold text-forest-700">
+                                    <span id="lab-water-val">74</span> % (<span id="lab-water-liters">3,700</span> L)
+                                </span>
+                            </div>
+                            <input id="lab-water-slider" type="range" min="0" max="100" step="1" value="74" class="sim-slider" oninput="manualSimWater(this.value)">
+                            <div class="flex justify-between text-[10px] font-mono text-forest-600">
+                                <span>0% (EMPTY)</span>
+                                <span>CUTOFF: <span id="lab-water-cut-hint">20</span>%</span>
+                                <span>100% (5,000L)</span>
+                            </div>
+                        </div>
+
+                        <!-- Virtual UV Presence Level Selector (LOW | OPTIMAL | HIGH) -->
+                        <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-mono font-bold text-forest-800">UV PRESENCE LEVEL</span>
+                                <span id="lab-uv-badge" class="px-2.5 py-0.5 rounded-md bg-forest-600 text-white font-mono text-xs font-bold">
+                                    OPTIMAL (5.4 UV)
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 pt-1">
+                                <button id="lab-uv-low" onclick="setSimulatedUV('LOW')" class="py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-200 bg-white text-forest-700 hover:bg-emerald-50 transition">
+                                    LOW
+                                </button>
+                                <button id="lab-uv-optimal" onclick="setSimulatedUV('OPTIMAL')" class="py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-forest-600 bg-forest-600 text-white shadow transition">
+                                    OPTIMAL
+                                </button>
+                                <button id="lab-uv-high" onclick="setSimulatedUV('HIGH')" class="py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-200 bg-white text-forest-700 hover:bg-emerald-50 transition">
+                                    HIGH
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Threshold Quick-Sync in Simulation Lab -->
+                    <div class="pt-3 border-t border-emerald-100 grid grid-cols-2 gap-3 text-xs font-mono">
+                        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <span class="text-forest-600 block text-[10px]">COOLING TRIGGER</span>
+                            <div class="flex items-center justify-between mt-1">
+                                <span class="font-bold text-forest-900">&gt; <span id="lab-thresh-temp">28.0</span>°C</span>
+                                <input id="lab-slider-temp-thresh" type="range" min="18" max="40" step="0.5" value="28.0" class="w-20 accent-forest-600" oninput="updateThresholds('LAB')">
+                            </div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <span class="text-forest-600 block text-[10px]">TANK CUTOFF</span>
+                            <div class="flex items-center justify-between mt-1">
+                                <span class="font-bold text-forest-900">&lt; <span id="lab-thresh-water">20</span>%</span>
+                                <input id="lab-slider-water-cutoff" type="range" min="5" max="50" step="1" value="20" class="w-20 accent-forest-600" oninput="updateThresholds('LAB')">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right 7 Cols: Interactive Greenhouse Digital Twin Visualization -->
+                <div class="lg:col-span-7 sim-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-100 pb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-forest-900">2. Greenhouse Digital Twin & Hydraulic Response</h3>
+                            <p class="text-xs text-forest-600">Real-time visual simulation of canopy climate, UV rays, tank volume, and active watering zones</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="triggerQuickPulse()" id="lab-pulse-btn" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-forest-600 hover:bg-forest-700 text-white shadow-sm transition">
+                                ⚡ TEST 10S PULSE
+                            </button>
+                            <button onclick="refillTank()" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-emerald-50 hover:bg-emerald-100 text-forest-800 border border-emerald-300 transition">
+                                + REFILL
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- White & Botanical Green Digital Twin Schematic SVG -->
+                    <div class="w-full rounded-xl bg-gradient-to-b from-emerald-50/90 to-white border border-emerald-200 p-3 overflow-hidden">
+                        <svg class="w-full h-64 sm:h-72" viewBox="0 0 640 270" fill="none">
+                            <!-- Sky / UV Radiation Rays Header -->
+                            <g id="twin-uv-rays">
+                                <circle cx="545" cy="42" r="22" fill="#dcf7e5" stroke="#2b7a48" stroke-width="2" />
+                                <circle id="twin-sun-core" cx="545" cy="42" r="12" fill="#45a86a" />
+                                <text id="twin-uv-text" x="545" y="78" text-anchor="middle" fill="#164227" font-family="JetBrains Mono" font-size="10" font-weight="bold">UV: OPTIMAL</text>
+                                <!-- Dynamic UV Beams -->
+                                <line x1="515" y1="55" x2="465" y2="95" stroke="#45a86a" stroke-width="2" stroke-dasharray="4 4" />
+                                <line x1="528" y1="68" x2="495" y2="115" stroke="#45a86a" stroke-width="2" stroke-dasharray="4 4" />
+                                <line x1="505" y1="42" x2="440" y2="70" stroke="#45a86a" stroke-width="2" stroke-dasharray="4 4" />
+                            </g>
+
+                            <!-- Left: Water Reservoir Tank Cutaway -->
+                            <rect x="24" y="45" width="90" height="175" rx="10" fill="#ffffff" stroke="#1f5c36" stroke-width="2.5" />
+                            <text x="69" y="34" text-anchor="middle" fill="#0f2e1b" font-family="JetBrains Mono" font-size="11" font-weight="bold">RESERVOIR</text>
+                            <!-- Dynamic Water Fill Rect inside Digital Twin -->
+                            <rect id="twin-water-rect" x="27" y="95" width="84" height="122" rx="7" fill="#74d196" opacity="0.85" />
+                            <!-- Safety Cutoff Dashed Line -->
+                            <line id="twin-cutoff-line" x1="24" y1="185" x2="114" y2="185" stroke="#0f2e1b" stroke-width="1.5" stroke-dasharray="4 3" />
+                            <text id="twin-water-pct" x="69" y="142" text-anchor="middle" fill="#040d07" font-family="JetBrains Mono" font-size="15" font-weight="bold">74%</text>
+
+                            <!-- Main Pump Station -->
+                            <rect id="twin-pump-box" x="145" y="168" width="84" height="44" rx="8" fill="#ffffff" stroke="#1f5c36" stroke-width="2" />
+                            <text x="187" y="187" text-anchor="middle" fill="#0f2e1b" font-family="JetBrains Mono" font-size="10" font-weight="bold">PUMP 01</text>
+                            <text id="twin-pump-status" x="187" y="201" text-anchor="middle" fill="#2b7a48" font-family="JetBrains Mono" font-size="9" font-weight="bold">IDLE</text>
+
+                            <!-- Supply Pipe Tank -> Pump -->
+                            <line x1="114" y1="190" x2="145" y2="190" stroke="#1f5c36" stroke-width="4" />
+
+                            <!-- Greenhouse Glass Structure Outline -->
+                            <path d="M 260 110 L 425 45 L 590 110 L 590 225 L 260 225 Z" fill="#ffffff" fill-opacity="0.65" stroke="#2b7a48" stroke-width="2.5" />
+                            <!-- Canopy Temp Badge inside Greenhouse -->
+                            <rect x="365" y="74" width="120" height="26" rx="6" fill="#eaf7ef" stroke="#45a86a" stroke-width="1.5" />
+                            <text id="twin-temp-badge" x="425" y="91" text-anchor="middle" fill="#0f2e1b" font-family="JetBrains Mono" font-size="11" font-weight="bold">TEMP: 24.6°C</text>
+
+                            <!-- Overhead Sprinkler Manifold Pipe -->
+                            <path d="M 229 180 L 245 180 L 245 122 L 560 122" stroke="#cde7d6" stroke-width="4" fill="none" />
+                            <path id="twin-pipe-sprinkler" d="M 229 180 L 245 180 L 245 122 L 560 122" stroke="#1f5c36" stroke-width="3" fill="none" opacity="0.2" />
+
+                            <!-- Sprinkler Spray Droplets (Shown when Sprinkler Active) -->
+                            <g id="twin-sprinkler-spray" opacity="0">
+                                <line x1="320" y1="126" x2="310" y2="165" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+                                <line x1="320" y1="126" x2="320" y2="168" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+                                <line x1="320" y1="126" x2="330" y2="165" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+
+                                <line x1="425" y1="126" x2="415" y2="165" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+                                <line x1="425" y1="126" x2="425" y2="168" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+                                <line x1="425" y1="126" x2="435" y2="165" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+
+                                <line x1="530" y1="126" x2="520" y2="165" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+                                <line x1="530" y1="126" x2="530" y2="168" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+                                <line x1="530" y1="126" x2="540" y2="165" stroke="#2b7a48" stroke-width="2" stroke-dasharray="3 3" />
+                            </g>
+
+                            <!-- Botanical Crop Silhouettes -->
+                            <g fill="#2b7a48">
+                                <path d="M320 212 C320 190, 302 185, 302 174 C314 174, 320 184, 320 192 C320 184, 326 174, 338 174 C338 185, 320 190, 320 212 Z" />
+                                <path d="M425 212 C425 186, 404 180, 404 168 C418 168, 425 180, 425 188 C425 180, 432 168, 446 168 C446 180, 425 186, 425 212 Z" />
+                                <path d="M530 212 C530 190, 512 185, 512 174 C524 174, 530 184, 530 192 C530 184, 536 174, 548 174 C548 185, 530 190, 530 212 Z" />
+                            </g>
+
+                            <!-- Root Soil Bed & Drip Irrigation Line -->
+                            <rect x="275" y="212" width="300" height="12" rx="4" fill="#164227" />
+                            <line x1="229" y1="202" x2="565" y2="202" stroke="#cde7d6" stroke-width="4" />
+                            <line id="twin-pipe-drip" x1="229" y1="202" x2="565" y2="202" stroke="#45a86a" stroke-width="3" opacity="0.25" />
+
+                            <!-- Drip Emitters Active Pulses -->
+                            <g id="twin-drip-drops" opacity="0">
+                                <circle cx="320" cy="208" r="3.5" fill="#1f5c36" />
+                                <circle cx="425" cy="208" r="3.5" fill="#1f5c36" />
+                                <circle cx="530" cy="208" r="3.5" fill="#1f5c36" />
+                            </g>
+
+                            <!-- Bottom Legend -->
+                            <text x="275" y="246" fill="#1f5c36" font-family="JetBrains Mono" font-size="10" font-weight="bold">
+                                ACTIVE ZONES: <tspan id="twin-active-zones-label">NONE (STANDBY)</tspan>
+                            </text>
+                        </svg>
+                    </div>
+
+                    <!-- Manual Zone Override Buttons inside Simulation Lab -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button id="lab-btn-pump" onclick="toggleActuator('pump')" class="py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-300 bg-emerald-50 text-forest-800 transition">
+                            Z1 PUMP: OFF
+                        </button>
+                        <button id="lab-btn-sprinkler" onclick="toggleActuator('sprinkler')" class="py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-300 bg-emerald-50 text-forest-800 transition">
+                            Z2 SPRINKLER: CLOSED
+                        </button>
+                        <button id="lab-btn-drip" onclick="toggleActuator('drip')" class="py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-300 bg-emerald-50 text-forest-800 transition">
+                            Z3 DRIP: CLOSED
+                        </button>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Bottom Row: Automated Logic & Rule Debugger + Simulation Console -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                <!-- Left 5 Cols: Live Rule Evaluation Debugger -->
+                <div class="lg:col-span-5 sim-panel rounded-2xl p-5 space-y-3">
+                    <h3 class="text-base font-bold text-forest-900">3. Automated Logic & Rule Debugger</h3>
+                    <p class="text-xs text-forest-600">Live boolean evaluation of irrigation safety and trigger rules</p>
+
+                    <div class="space-y-2 pt-1 font-mono text-xs">
+                        <div id="rule-card-tank" class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-forest-900 block">RULE 01: TANK SAFETY INTERLOCK</span>
+                                <span class="text-[11px] text-forest-700">Water Level &gt; Safety Cutoff</span>
+                            </div>
+                            <span id="rule-status-tank" class="px-2 py-0.5 rounded bg-forest-600 text-white font-bold">PASS</span>
+                        </div>
+
+                        <div id="rule-card-temp" class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-forest-900 block">RULE 02: THERMAL COOLING</span>
+                                <span class="text-[11px] text-forest-700">Temp &gt; Cooling Trigger → Z2 Sprinklers</span>
+                            </div>
+                            <span id="rule-status-temp" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-forest-700 font-bold">FALSE</span>
+                        </div>
+
+                        <div id="rule-card-uv" class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-forest-900 block">RULE 03: HIGH-UV DRIP COMP</span>
+                                <span class="text-[11px] text-forest-700">UV State == HIGH → Z3 Drip Matrix</span>
+                            </div>
+                            <span id="rule-status-uv" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-forest-700 font-bold">FALSE</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right 7 Cols: Simulation Lab Event Console -->
+                <div class="lg:col-span-7 sim-panel rounded-2xl p-5 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-bold text-forest-900">Simulation Execution Log</h3>
+                            <span id="sim-log-count" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-100 text-forest-800 border border-emerald-300">0 EVENTS</span>
+                        </div>
+                        <button onclick="clearEventLog()" class="text-xs font-mono font-semibold text-forest-600 hover:text-forest-900">
+                            CLEAR LOG
+                        </button>
+                    </div>
+                    <div id="sim-event-log-container" class="sim-scroll flex-1 max-h-48 overflow-y-auto bg-emerald-50/60 rounded-xl border border-emerald-200 p-3 space-y-2 font-mono text-xs text-forest-900">
+                        <!-- Synced event log entries -->
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script>
+        // =========================================================================
+        // AGROMONO SMART AGRICULTURE DASHBOARD — CORE STATE & DUAL-INTERFACE ENGINE
+        // =========================================================================
+
+        const state = {
+            activeInterface: 'LIVE',    // 'LIVE' (Dark Green) | 'SIMULATION' (White & Green)
+            mode: 'AUTO',               // 'AUTO' | 'MANUAL'
+            simSpeed: 1,                // 1x, 5x, 10x multiplier in Simulation Lab
+            temperature: 24.6,          // Current °C
+            tempMin: 19.2,
+            tempMax: 26.4,
+            tempHistory: [21.8, 22.1, 22.4, 22.9, 23.2, 23.5, 23.8, 24.0, 24.1, 23.9, 24.2, 24.5, 24.4, 24.7, 24.9, 24.8, 24.6, 24.5, 24.7, 24.6],
+            waterLevel: 74,             // Percentage 0 - 100
+            tankCapacityLiters: 5000,
+            uvIndex: 5.4,               // Numeric UV index
+            uvLevel: 'OPTIMAL',         // Discrete State: 'LOW' | 'OPTIMAL' | 'HIGH'
+            actuators: {
+                pump: false,
+                sprinkler: false,
+                drip: false
+            },
+            thresholds: {
+                tempTrigger: 28.0,      // Trigger cooling irrigation above this °C
+                waterCutoff: 20,        // Safety cutoff below this %
+                uvCompensation: true    // Trigger drip irrigation when UV is HIGH
+            },
+            pulseActive: false,
+            pulseTimer: null,
+            pulseCountdown: 0,
+            lastAutoReason: ''
+        };
+
+        let eventLogs = [];
+        let telemetryInterval = null;
+
+        // =========================================================================
+        // INITIALIZATION
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            logEvent('SYSTEM', 'AgroMono OS v4.4 initialized. Sensor bus online (camera-free telemetry).');
+            logEvent('SENSOR', 'UV Presence Detector calibrated: state OPTIMAL (5.4 UV).');
+            evaluateAutomationRules(true);
+            renderAll();
+
+            startTelemetryLoop();
+        });
+
+        function startTelemetryLoop() {
+            if (telemetryInterval) clearInterval(telemetryInterval);
+            const intervalMs = state.activeInterface === 'SIMULATION' ? Math.max(250, 2000 / state.simSpeed) : 2000;
+            telemetryInterval = setInterval(runLiveTelemetryTick, intervalMs);
+        }
+
+        // =========================================================================
+        // INTERFACE & THEME SWITCHER (LIVE MONITOR vs SIMULATION LAB)
+        // =========================================================================
+        function switchInterface(target) {
+            if (state.activeInterface === target) return;
+            state.activeInterface = target;
+
+            const body = document.getElementById('app-body');
+            const liveView = document.getElementById('live-monitor-view');
+            const simView = document.getElementById('simulation-lab-view');
+            const header = document.getElementById('main-header');
+            const headerEmblem = document.getElementById('header-emblem');
+            const headerEmblemIcon = document.getElementById('header-emblem-icon');
+            const headerTitle = document.getElementById('header-title');
+            const headerVersion = document.getElementById('header-version');
+            const headerSubtitle = document.getElementById('header-subtitle');
+            const healthPill = document.getElementById('system-health-pill');
+            const healthDot = document.getElementById('system-health-dot');
+            const healthText = document.getElementById('system-health-text');
+            const switcherBox = document.getElementById('interface-switcher-box');
+            const modeBox = document.getElementById('controller-mode-box');
+
+            if (target === 'SIMULATION') {
+                // Apply Crisp White & Botanical Green Theme
+                body.classList.add('theme-sim');
+                liveView.classList.add('hidden');
+                simView.classList.remove('hidden');
+
+                header.className = 'sim-panel rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 transition-all duration-300';
+                headerEmblem.className = 'w-11 h-11 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center shrink-0 transition-colors';
+                headerEmblemIcon.className = 'w-6 h-6 text-forest-700';
+                headerTitle.className = 'text-lg sm:text-xl font-bold tracking-tight text-forest-900';
+                headerVersion.className = 'text-forest-600 font-mono font-normal text-sm';
+                headerSubtitle.className = 'text-xs sm:text-sm text-forest-700/80 mt-0.5';
+
+                healthPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-100 text-forest-800 border border-emerald-300';
+                healthDot.className = 'w-1.5 h-1.5 rounded-full bg-forest-600 animate-pulse';
+                healthText.textContent = `SIMULATION LAB (${state.simSpeed}x)`;
+
+                switcherBox.className = 'bg-emerald-50 p-1 rounded-xl border border-emerald-200 flex items-center';
+                modeBox.className = 'bg-emerald-50 p-1 rounded-xl border border-emerald-200 flex items-center';
+
+                logEvent('INTERFACE', 'Switched to SIMULATION LAB (White & Botanical Green Theme).');
+            } else {
+                // Restore Default Dark Monochromatic Forest & Emerald Green Theme
+                body.classList.remove('theme-sim');
+                simView.classList.add('hidden');
+                liveView.classList.remove('hidden');
+
+                header.className = 'ag-panel rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 transition-all duration-300';
+                headerEmblem.className = 'w-11 h-11 rounded-xl bg-forest-800 border border-forest-500/60 flex items-center justify-center shadow-inner shrink-0 transition-colors';
+                headerEmblemIcon.className = 'w-6 h-6 text-forest-300';
+                headerTitle.className = 'text-lg sm:text-xl font-bold tracking-tight text-forest-100';
+                headerVersion.className = 'text-forest-400 font-mono font-normal text-sm';
+                headerSubtitle.className = 'text-xs sm:text-sm text-forest-300/75 mt-0.5';
+
+                healthPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-forest-800 text-forest-300 border border-forest-600';
+                healthDot.className = 'w-1.5 h-1.5 rounded-full bg-forest-300 animate-pulse';
+                healthText.textContent = 'TELEMETRY ONLINE';
+
+                switcherBox.className = 'bg-forest-950 p-1 rounded-xl border border-forest-700 flex items-center';
+                modeBox.className = 'bg-forest-950 p-1 rounded-xl border border-forest-700 flex items-center';
+
+                logEvent('INTERFACE', 'Switched to LIVE MONITOR (Monochromatic Dark Green Theme).');
+            }
+
+            startTelemetryLoop();
+            renderAll();
+        }
+
+        function setSimSpeed(speed) {
+            state.simSpeed = speed;
+            if (state.activeInterface === 'SIMULATION') {
+                document.getElementById('system-health-text').textContent = `SIMULATION LAB (${speed}x)`;
+            }
+            startTelemetryLoop();
+            renderSimulationLab();
+        }
+
+        // =========================================================================
+        // TELEMETRY & SIMULATION LOOP
+        // =========================================================================
+        function runLiveTelemetryTick() {
+            // Water consumption when pump + valves are active
+            if (state.actuators.pump && (state.actuators.sprinkler || state.actuators.drip)) {
+                const consumption = (state.actuators.sprinkler && state.actuators.drip) ? 0.65 : 0.35;
+                state.waterLevel = Math.max(0, +(state.waterLevel - consumption).toFixed(1));
+
+                // Evaporative cooling effect when canopy sprinklers run
+                if (state.actuators.sprinkler) {
+                    state.temperature = Math.max(14.0, +(state.temperature - 0.18).toFixed(1));
+                }
+            }
+
+            // Gentle environmental sensor drift in LIVE mode
+            if (state.activeInterface === 'LIVE') {
+                const tempDelta = (Math.random() - 0.48) * 0.3;
+                state.temperature = Math.min(42.0, Math.max(10.0, +(state.temperature + tempDelta).toFixed(1)));
+
+                const uvDelta = (Math.random() - 0.5) * 0.22;
+                state.uvIndex = Math.min(11.5, Math.max(0.5, +(state.uvIndex + uvDelta).toFixed(1)));
+                syncUVStateFromIndex(state.uvIndex, false);
+            }
+
+            if (state.temperature < state.tempMin) state.tempMin = state.temperature;
+            if (state.temperature > state.tempMax) state.tempMax = state.temperature;
+
+            state.tempHistory.push(state.temperature);
+            if (state.tempHistory.length > 20) state.tempHistory.shift();
+
+            evaluateAutomationRules(false);
+            renderAll();
+        }
+
+        // =========================================================================
+        // UV PRESENCE LEVEL CLASSIFICATION (LOW / OPTIMAL / HIGH)
+        // =========================================================================
+        function syncUVStateFromIndex(uvVal, announce = true) {
+            const prevLevel = state.uvLevel;
+            if (uvVal < 3.0) {
+                state.uvLevel = 'LOW';
+            } else if (uvVal <= 7.0) {
+                state.uvLevel = 'OPTIMAL';
+            } else {
+                state.uvLevel = 'HIGH';
+            }
+
+            if (announce && prevLevel !== state.uvLevel) {
+                logEvent('UV-DETECT', `UV Presence shifted from ${prevLevel} to ${state.uvLevel} (${uvVal.toFixed(1)} UV).`);
+            }
+        }
+
+        function setSimulatedUV(level) {
+            const prevLevel = state.uvLevel;
+            state.uvLevel = level;
+
+            if (level === 'LOW') state.uvIndex = 1.8;
+            else if (level === 'OPTIMAL') state.uvIndex = 5.4;
+            else if (level === 'HIGH') state.uvIndex = 8.9;
+
+            if (prevLevel !== level) {
+                logEvent('SIMULATOR', `UV Presence set to ${level} (Index ${state.uvIndex.toFixed(1)}).`);
+            }
+
+            evaluateAutomationRules(true);
+            renderAll();
+        }
+
+        // =========================================================================
+        // AUTOMATED IRRIGATION ENGINE
+        // =========================================================================
+        function evaluateAutomationRules(forceLog = false) {
+            const tankSafe = state.waterLevel > state.thresholds.waterCutoff;
+            const evalSummaryEl = document.getElementById('evaluator-summary');
+
+            if (!tankSafe) {
+                if (state.actuators.pump || state.actuators.sprinkler || state.actuators.drip) {
+                    state.actuators.pump = false;
+                    state.actuators.sprinkler = false;
+                    state.actuators.drip = false;
+                    cancelQuickPulse(false);
+                    logEvent('ALERT', `CRITICAL LOW WATER (${Math.round(state.waterLevel)}%). Safety cutoff engaged — pump locked.`);
+                    showToast('Low Water Safety Cutoff', `Tank level fell below ${state.thresholds.waterCutoff}%. Irrigation halted.`);
+                }
+                evalSummaryEl.textContent = 'LOCKED — LOW TANK CUTOFF';
+                return;
+            }
+
+            if (state.pulseActive) {
+                evalSummaryEl.textContent = `QUICK PULSE (${state.pulseCountdown}S LEFT)`;
+                return;
+            }
+
+            if (state.mode === 'MANUAL') {
+                evalSummaryEl.textContent = 'BYPASSED — MANUAL MODE';
+                return;
+            }
+
+            const highTempTriggered = state.temperature > state.thresholds.tempTrigger;
+            const highUvTriggered = state.thresholds.uvCompensation && state.uvLevel === 'HIGH';
+
+            let desiredPump = false;
+            let desiredSprinkler = false;
+            let desiredDrip = false;
+            let reason = 'STANDBY — CONDITIONS NOMINAL';
+
+            if (highTempTriggered && highUvTriggered) {
+                desiredPump = true;
+                desiredSprinkler = true;
+                desiredDrip = true;
+                reason = `ACTIVE — THERMAL (${state.temperature.toFixed(1)}°C) + HIGH UV`;
+            } else if (highTempTriggered) {
+                desiredPump = true;
+                desiredSprinkler = true;
+                desiredDrip = false;
+                reason = `ACTIVE — TEMP > ${state.thresholds.tempTrigger.toFixed(1)}°C COOLING`;
+            } else if (highUvTriggered) {
+                desiredPump = true;
+                desiredSprinkler = false;
+                desiredDrip = true;
+                reason = 'ACTIVE — HIGH UV ROOT DRIP COMP';
+            }
+
+            const stateChanged =
+                state.actuators.pump !== desiredPump ||
+                state.actuators.sprinkler !== desiredSprinkler ||
+                state.actuators.drip !== desiredDrip;
+
+            state.actuators.pump = desiredPump;
+            state.actuators.sprinkler = desiredSprinkler;
+            state.actuators.drip = desiredDrip;
+
+            evalSummaryEl.textContent = reason;
+
+            if (stateChanged || (forceLog && reason !== state.lastAutoReason)) {
+                state.lastAutoReason = reason;
+                if (desiredPump) {
+                    const zones = [desiredSprinkler ? 'Zone 2 Sprinklers' : null, desiredDrip ? 'Zone 3 Drip' : null].filter(Boolean).join(' + ');
+                    logEvent('AUTO-LOGIC', `Engaged Zone 1 Pump & ${zones} (${reason}).`);
+                } else {
+                    logEvent('AUTO-LOGIC', 'Conditions nominal. All irrigation zones closed.');
+                }
+            }
+        }
+
+        // =========================================================================
+        // USER CONTROLS & SCENARIO PRESETS
+        // =========================================================================
+        function setMasterMode(newMode) {
+            if (state.mode === newMode) return;
+            state.mode = newMode;
+            logEvent('MODE', `Controller switched to ${newMode} mode.`);
+            showToast(`Controller Mode: ${newMode}`, newMode === 'AUTO' ? 'Autonomous threshold rules governing zones.' : 'Manual override active.');
+            evaluateAutomationRules(true);
+            renderAll();
+        }
+
+        function toggleActuator(key) {
+            if (!state.actuators[key] && state.waterLevel <= state.thresholds.waterCutoff) {
+                showToast('Safety Lockout Active', `Cannot engage ${key.toUpperCase()} below ${state.thresholds.waterCutoff}% water cutoff.`);
+                logEvent('ALERT', `Blocked activation of ${key.toUpperCase()} due to low tank cutoff.`);
+                return;
+            }
+
+            if (state.mode === 'AUTO') {
+                state.mode = 'MANUAL';
+                logEvent('MODE', 'Switched to MANUAL mode via direct zone toggle.');
+            }
+
+            state.actuators[key] = !state.actuators[key];
+
+            if ((key === 'sprinkler' || key === 'drip') && state.actuators[key] && !state.actuators.pump) {
+                state.actuators.pump = true;
+                logEvent('ACTUATOR', 'Zone 1 Main Pump auto-engaged to pressurize valve.');
+            }
+
+            if (key === 'pump' && !state.actuators.pump) {
+                state.actuators.sprinkler = false;
+                state.actuators.drip = false;
+            }
+
+            logEvent('ACTUATOR', `${key.toUpperCase()} manually set to ${state.actuators[key] ? 'ACTIVE' : 'OFF'}.`);
+            evaluateAutomationRules(false);
+            renderAll();
+        }
+
+        function triggerQuickPulse() {
+            if (state.waterLevel <= state.thresholds.waterCutoff) {
+                showToast('Pulse Blocked', `Reservoir level (${Math.round(state.waterLevel)}%) is below safety cutoff.`);
+                return;
+            }
+
+            if (state.pulseActive) {
+                cancelQuickPulse(true);
+                return;
+            }
+
+            state.pulseActive = true;
+            state.pulseCountdown = 10;
+            state.actuators.pump = true;
+            state.actuators.sprinkler = true;
+            state.actuators.drip = true;
+
+            logEvent('PULSE', 'Initiated 10-second Quick Water Pulse across Zones 1–3.');
+            showToast('Quick Water Pulse Started', 'Pressurizing Sprinklers & Drip Matrix for 10 seconds.');
+            renderAll();
+
+            state.pulseTimer = setInterval(() => {
+                state.pulseCountdown -= 1;
+                if (state.pulseCountdown <= 0) {
+                    cancelQuickPulse(true);
+                } else {
+                    renderAll();
+                }
+            }, 1000);
+        }
+
+        function cancelQuickPulse(completed = true) {
+            if (state.pulseTimer) {
+                clearInterval(state.pulseTimer);
+                state.pulseTimer = null;
+            }
+            state.pulseActive = false;
+            state.pulseCountdown = 0;
+
+            if (completed) {
+                state.actuators.pump = false;
+                state.actuators.sprinkler = false;
+                state.actuators.drip = false;
+                logEvent('PULSE', '10-second Quick Water Pulse completed.');
+                evaluateAutomationRules(false);
+            }
+            renderAll();
+        }
+
+        function updateThresholds(source) {
+            let tempVal, waterVal;
+            if (source === 'LAB') {
+                tempVal = parseFloat(document.getElementById('lab-slider-temp-thresh').value);
+                waterVal = parseInt(document.getElementById('lab-slider-water-cutoff').value, 10);
+                document.getElementById('slider-temp-thresh').value = tempVal;
+                document.getElementById('slider-water-cutoff').value = waterVal;
+            } else {
+                tempVal = parseFloat(document.getElementById('slider-temp-thresh').value);
+                waterVal = parseInt(document.getElementById('slider-water-cutoff').value, 10);
+                document.getElementById('lab-slider-temp-thresh').value = tempVal;
+                document.getElementById('lab-slider-water-cutoff').value = waterVal;
+            }
+
+            state.thresholds.tempTrigger = tempVal;
+            state.thresholds.waterCutoff = waterVal;
+            state.thresholds.uvCompensation = document.getElementById('check-uv-auto').checked;
+
+            evaluateAutomationRules(true);
+            renderAll();
+        }
+
+        function manualSimTemp(val) {
+            state.temperature = parseFloat(val);
+            if (state.temperature < state.tempMin) state.tempMin = state.temperature;
+            if (state.temperature > state.tempMax) state.tempMax = state.temperature;
+            state.tempHistory[state.tempHistory.length - 1] = state.temperature;
+            evaluateAutomationRules(true);
+            renderAll();
+        }
+
+        function manualSimWater(val) {
+            state.waterLevel = parseInt(val, 10);
+            evaluateAutomationRules(true);
+            renderAll();
+        }
+
+        function applySimScenario(preset) {
+            state.mode = 'AUTO';
+            cancelQuickPulse(false);
+
+            if (preset === 'OPTIMAL_MORNING') {
+                state.temperature = 23.4;
+                state.waterLevel = 82;
+                state.uvLevel = 'OPTIMAL';
+                state.uvIndex = 5.2;
+                logEvent('SCENARIO', 'Loaded preset: OPTIMAL MORNING (23.4°C, 82% Tank, OPTIMAL UV).');
+            } else if (preset === 'MIDDAY_HEATWAVE') {
+                state.temperature = 33.8;
+                state.waterLevel = 68;
+                state.uvLevel = 'HIGH';
+                state.uvIndex = 9.4;
+                logEvent('SCENARIO', 'Loaded preset: MIDDAY HEATWAVE (33.8°C, 68% Tank, HIGH UV).');
+            } else if (preset === 'HIGH_UV_DROUGHT') {
+                state.temperature = 31.2;
+                state.waterLevel = 14;
+                state.uvLevel = 'HIGH';
+                state.uvIndex = 8.8;
+                logEvent('SCENARIO', 'Loaded preset: HIGH UV + LOW TANK (31.2°C, 14% Tank, HIGH UV).');
+            } else if (preset === 'CLOUDY_COOL') {
+                state.temperature = 17.5;
+                state.waterLevel = 76;
+                state.uvLevel = 'LOW';
+                state.uvIndex = 1.6;
+                logEvent('SCENARIO', 'Loaded preset: COOL & OVERCAST (17.5°C, 76% Tank, LOW UV).');
+            }
+
+            state.tempHistory.push(state.temperature);
+            if (state.tempHistory.length > 20) state.tempHistory.shift();
+
+            evaluateAutomationRules(true);
+            renderAll();
+        }
+
+        function refillTank() {
+            state.waterLevel = 100;
+            logEvent('RESERVOIR', 'Reservoir Tank 01 refilled to 100% (5,000 L).');
+            showToast('Reservoir Refilled', 'Tank capacity restored to 5,000 Liters (100%).');
+            evaluateAutomationRules(true);
+            renderAll();
+        }
+
+        function resetSimulation() {
+            state.temperature = 24.6;
+            state.tempMin = 19.2;
+            state.tempMax = 26.4;
+            state.waterLevel = 74;
+            state.uvIndex = 5.4;
+            state.uvLevel = 'OPTIMAL';
+            state.mode = 'AUTO';
+            state.simSpeed = 1;
+            cancelQuickPulse(false);
+
+            logEvent('SIMULATOR', 'Simulation parameters reset to baseline defaults.');
+            evaluateAutomationRules(true);
+            renderAll();
+        }
+
+        // =========================================================================
+        // UNIFIED UI RENDERING ENGINE
+        // =========================================================================
+        function renderAll() {
+            renderHeaderSwitches();
+            renderLiveMonitorCards();
+            renderWateringControls();
+            renderSimulationLab();
+        }
+
+        function renderHeaderSwitches() {
+            const isSim = state.activeInterface === 'SIMULATION';
+            const tabLive = document.getElementById('tab-live-btn');
+            const tabSim = document.getElementById('tab-sim-btn');
+            const autoBtn = document.getElementById('mode-auto-btn');
+            const manualBtn = document.getElementById('mode-manual-btn');
+
+            if (isSim) {
+                tabLive.className = 'px-3.5 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all text-forest-700 hover:bg-emerald-100 flex items-center gap-1.5';
+                tabSim.className = 'px-3.5 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all bg-forest-600 text-white shadow flex items-center gap-1.5';
+
+                if (state.mode === 'AUTO') {
+                    autoBtn.className = 'px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all bg-forest-600 text-white shadow';
+                    manualBtn.className = 'px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all text-forest-700 hover:bg-emerald-100';
+                } else {
+                    manualBtn.className = 'px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all bg-forest-600 text-white shadow';
+                    autoBtn.className = 'px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all text-forest-700 hover:bg-emerald-100';
+                }
+            } else {
+                tabLive.className = 'px-3.5 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all bg-forest-400 text-forest-950 shadow flex items-center gap-1.5';
+                tabSim.className = 'px-3.5 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all text-forest-300/75 hover:text-forest-100 flex items-center gap-1.5';
+
+                if (state.mode === 'AUTO') {
+                    autoBtn.className = 'px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all bg-forest-400 text-forest-950 shadow';
+                    manualBtn.className = 'px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all text-forest-300/70 hover:text-forest-100';
+                } else {
+                    manualBtn.className = 'px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all bg-forest-400 text-forest-950 shadow';
+                    autoBtn.className = 'px-3 py-2 rounded-lg text-xs font-mono font-bold tracking-wider transition-all text-forest-300/70 hover:text-forest-100';
+                }
+            }
+
+            const ruleBadge = document.getElementById('auto-rule-status');
+            if (state.mode === 'AUTO') {
+                ruleBadge.textContent = 'RULES ACTIVE';
+                ruleBadge.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-forest-800 text-forest-200 border border-forest-500';
+            } else {
+                ruleBadge.textContent = 'MANUAL PAUSED';
+                ruleBadge.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-forest-950 text-forest-400 border border-forest-700';
+            }
+        }
+
+        function renderLiveMonitorCards() {
+            // 1. Temperature Card
+            document.getElementById('temp-value').textContent = state.temperature.toFixed(1);
+            document.getElementById('temp-min').textContent = `${state.tempMin.toFixed(1)}°C`;
+            document.getElementById('temp-max').textContent = `${state.tempMax.toFixed(1)}°C`;
+            document.getElementById('temp-threshold-indicator').textContent = `TRIG > ${state.thresholds.tempTrigger.toFixed(1)}°C`;
+            document.getElementById('val-temp-thresh').textContent = state.thresholds.tempTrigger.toFixed(1);
+
+            const tempBadge = document.getElementById('temp-status-badge');
+            if (state.temperature < 18) {
+                tempBadge.textContent = 'COOL';
+                tempBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-forest-900 text-forest-300 border border-forest-600';
+            } else if (state.temperature <= state.thresholds.tempTrigger) {
+                tempBadge.textContent = 'OPTIMAL';
+                tempBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-forest-800 text-forest-200 border border-forest-500';
+            } else {
+                tempBadge.textContent = 'HIGH HEAT';
+                tempBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-forest-300 text-forest-950 border border-forest-100 animate-pulse';
+            }
+
+            // Sparkline SVG
+            const data = state.tempHistory;
+            const width = 280, height = 64, minScale = 10, maxScale = 42, range = maxScale - minScale;
+            const points = data.map((val, idx) => {
+                const x = (idx / (data.length - 1)) * width;
+                const y = height - ((val - minScale) / range) * (height - 10) - 5;
+                return [x, Math.max(4, Math.min(height - 4, y))];
+            });
+            const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+            const areaPath = `${linePath} L ${width} ${height} L 0 ${height} Z`;
+            document.getElementById('spark-line').setAttribute('d', linePath);
+            document.getElementById('spark-area').setAttribute('d', areaPath);
+            const lastPt = points[points.length - 1];
+            document.getElementById('spark-dot').setAttribute('cx', lastPt[0].toFixed(1));
+            document.getElementById('spark-dot').setAttribute('cy', lastPt[1].toFixed(1));
+            const threshY = Math.max(4, Math.min(height - 4, height - ((state.thresholds.tempTrigger - minScale) / range) * (height - 10) - 5));
+            document.getElementById('spark-threshold-line').setAttribute('y1', threshY.toFixed(1));
+            document.getElementById('spark-threshold-line').setAttribute('y2', threshY.toFixed(1));
+
+            // 2. Water Tank Card
+            const pct = Math.round(state.waterLevel);
+            const liters = Math.round((state.waterLevel / 100) * state.tankCapacityLiters);
+            const isLow = state.waterLevel <= state.thresholds.waterCutoff;
+
+            document.getElementById('tank-water-fill').style.height = `${pct}%`;
+            document.getElementById('tank-inner-pct').textContent = `${pct}%`;
+            document.getElementById('water-liters').textContent = liters.toLocaleString();
+            document.getElementById('water-cutoff-readout').textContent = `${state.thresholds.waterCutoff}%`;
+            document.getElementById('val-water-cutoff').textContent = state.thresholds.waterCutoff;
+            document.getElementById('tank-cutoff-line').style.bottom = `${state.thresholds.waterCutoff}%`;
+            document.getElementById('svg-tank-pct').textContent = `${pct}% LVL`;
+
+            const waterBadge = document.getElementById('water-status-badge');
+            const alertMsg = document.getElementById('water-alert-msg');
+            const refillText = document.getElementById('refill-status-text');
+            const waterCard = document.getElementById('water-card');
+
+            if (isLow) {
+                waterBadge.textContent = 'LOW CUTOFF';
+                waterBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-forest-200 text-forest-950 border border-forest-100 animate-pulse';
+                alertMsg.textContent = 'SAFETY CUTOFF ACTIVE — REFILL REQUIRED';
+                alertMsg.className = 'text-xs font-mono text-forest-200 font-semibold truncate';
+                refillText.textContent = 'NEEDED';
+                waterCard.classList.add('ag-panel-active');
+            } else {
+                waterBadge.textContent = pct < 45 ? 'MODERATE' : 'NOMINAL';
+                waterBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-mono font-bold uppercase tracking-wider bg-forest-800 text-forest-200 border border-forest-500';
+                alertMsg.textContent = 'Pump intake pressure optimal';
+                alertMsg.className = 'text-xs font-mono text-forest-300/80 truncate';
+                refillText.textContent = 'STANDBY';
+                waterCard.classList.remove('ag-panel-active');
+            }
+
+            // 3. UV Presence Card
+            const level = state.uvLevel;
+            document.getElementById('uv-index-val').textContent = state.uvIndex.toFixed(1);
+            document.getElementById('uv-state-label').textContent = level;
+
+            const uvBadge = document.getElementById('uv-state-badge');
+            const uvDot = document.getElementById('uv-state-dot');
+            const uvTitle = document.getElementById('uv-action-title');
+            const uvDesc = document.getElementById('uv-action-desc');
+            const inactiveSeg = 'py-1.5 px-2 rounded-lg text-center font-mono text-xs font-bold border border-forest-800 bg-forest-950/70 text-forest-400/50 transition-all';
+
+            document.getElementById('uv-seg-low').className = inactiveSeg;
+            document.getElementById('uv-seg-optimal').className = inactiveSeg;
+            document.getElementById('uv-seg-high').className = inactiveSeg;
+
+            if (level === 'LOW') {
+                uvBadge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-xl text-2xl sm:text-3xl font-mono font-bold tracking-wider bg-forest-900 text-forest-300 border-2 border-forest-600';
+                uvDot.className = 'w-3 h-3 rounded-full bg-forest-500';
+                document.getElementById('uv-seg-low').className = 'py-1.5 px-2 rounded-lg text-center font-mono text-xs font-bold border border-forest-500 bg-forest-800 text-forest-200 transition-all';
+                uvTitle.textContent = 'LOW SOLAR RADIATION';
+                uvDesc.textContent = 'Minimal evapotranspiration. Irrigation frequency reduced to prevent root oversaturation.';
+            } else if (level === 'OPTIMAL') {
+                uvBadge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-xl text-2xl sm:text-3xl font-mono font-bold tracking-wider bg-forest-500/20 text-forest-200 border-2 border-forest-400 shadow-[0_0_18px_rgba(69,168,106,0.22)]';
+                uvDot.className = 'w-3 h-3 rounded-full bg-forest-300';
+                document.getElementById('uv-seg-optimal').className = 'py-1.5 px-2 rounded-lg text-center font-mono text-xs font-bold border border-forest-400 bg-forest-700/60 text-forest-100 shadow-sm transition-all';
+                uvTitle.textContent = 'PHOTOSYNTHESIS PEAK';
+                uvDesc.textContent = 'Balanced UV presence. Standard evapotranspiration watering schedule active.';
+            } else {
+                uvBadge.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-xl text-2xl sm:text-3xl font-mono font-bold tracking-wider bg-forest-300 text-forest-950 border-2 border-forest-100 shadow-[0_0_22px_rgba(173,235,195,0.4)]';
+                uvDot.className = 'w-3 h-3 rounded-full bg-forest-950 animate-ping';
+                document.getElementById('uv-seg-high').className = 'py-1.5 px-2 rounded-lg text-center font-mono text-xs font-bold border border-forest-200 bg-forest-300 text-forest-950 shadow-sm transition-all';
+                uvTitle.textContent = 'HIGH UV RADIATION ALERT';
+                uvDesc.textContent = 'Elevated leaf transpiration detected. Root drip compensation prioritized to prevent wilting.';
+            }
+        }
+
+        function renderWateringControls() {
+            const { pump, sprinkler, drip } = state.actuators;
+
+            const pulseBtn = document.getElementById('btn-quick-pulse');
+            const pulseLabel = document.getElementById('pulse-btn-label');
+            if (state.pulseActive) {
+                pulseLabel.textContent = `PULSING... (${state.pulseCountdown}S)`;
+                pulseBtn.className = 'px-4 py-2.5 rounded-xl text-xs font-mono font-bold tracking-wider uppercase bg-forest-200 text-forest-950 transition shadow-[0_0_20px_rgba(173,235,195,0.5)] flex items-center justify-center gap-2 shrink-0 animate-pulse';
+            } else {
+                pulseLabel.textContent = 'QUICK WATER PULSE (10S)';
+                pulseBtn.className = 'px-4 py-2.5 rounded-xl text-xs font-mono font-bold tracking-wider uppercase bg-forest-400 hover:bg-forest-300 text-forest-950 transition shadow-[0_0_15px_rgba(69,168,106,0.3)] flex items-center justify-center gap-2 shrink-0';
+            }
+
+            updateActuatorCardUI('pump', pump, 'ACTIVE', 'OFF', 'STOP PUMP', 'ENGAGE PUMP');
+            updateActuatorCardUI('sprinkler', sprinkler, 'OPEN', 'CLOSED', 'CLOSE VALVE', 'OPEN VALVE');
+            updateActuatorCardUI('drip', drip, 'OPEN', 'CLOSED', 'CLOSE VALVE', 'OPEN VALVE');
+
+            const pipeTankPump = document.getElementById('pipe-tank-pump');
+            const pipeZoneA = document.getElementById('pipe-zone-a');
+            const pipeZoneB = document.getElementById('pipe-zone-b');
+
+            document.getElementById('svg-pump-state').textContent = pump ? 'RUNNING' : 'IDLE';
+            document.getElementById('svg-pump-box').setAttribute('stroke', pump ? '#74d196' : '#2b7a48');
+            document.getElementById('svg-zonea-state').textContent = (pump && sprinkler) ? 'FLOWING' : (sprinkler ? 'OPEN' : 'CLOSED');
+            document.getElementById('svg-zonea-box').setAttribute('stroke', (pump && sprinkler) ? '#74d196' : '#1f5c36');
+            document.getElementById('svg-zoneb-state').textContent = (pump && drip) ? 'FLOWING' : (drip ? 'OPEN' : 'CLOSED');
+            document.getElementById('svg-zoneb-box').setAttribute('stroke', (pump && drip) ? '#74d196' : '#1f5c36');
+
+            pipeTankPump.setAttribute('opacity', pump ? '1' : '0.15');
+            pipeTankPump.classList.toggle('pipe-flowing', pump);
+
+            pipeZoneA.setAttribute('opacity', (pump && sprinkler) ? '1' : '0.15');
+            pipeZoneA.classList.toggle('pipe-flowing', pump && sprinkler);
+
+            pipeZoneB.setAttribute('opacity', (pump && drip) ? '1' : '0.15');
+            pipeZoneB.classList.toggle('pipe-flowing', pump && drip);
+
+            let flowRate = 0.0;
+            if (pump) {
+                if (sprinkler) flowRate += 18.5;
+                if (drip) flowRate += 9.2;
+                if (!sprinkler && !drip) flowRate = 2.0;
+            }
+            document.getElementById('flow-rate-display').textContent = `FLOW: ${flowRate.toFixed(1)} L/MIN`;
+        }
+
+        function updateActuatorCardUI(key, isActive, onBadge, offBadge, onBtnText, offBtnText) {
+            const card = document.getElementById(`card-${key}`);
+            const badge = document.getElementById(`badge-${key}`);
+            const btn = document.getElementById(`toggle-${key}`);
+            const dot = document.getElementById(`dot-${key}`);
+            const label = document.getElementById(`label-${key}`);
+
+            if (isActive) {
+                card.className = 'p-3.5 rounded-xl bg-forest-850 border border-forest-400 flex flex-col justify-between gap-3 transition-all shadow-[0_0_15px_rgba(69,168,106,0.18)]';
+                badge.textContent = onBadge;
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-forest-400 text-forest-950 border border-forest-300';
+                btn.className = 'w-full py-2 px-3 rounded-lg text-xs font-mono font-bold border border-forest-300 bg-forest-500/30 hover:bg-forest-500/40 text-forest-100 transition flex items-center justify-center gap-2';
+                dot.className = 'w-2 h-2 rounded-full bg-forest-200 animate-ping';
+                label.textContent = onBtnText;
+            } else {
+                card.className = 'p-3.5 rounded-xl bg-forest-950/90 border border-forest-800 flex flex-col justify-between gap-3 transition-all';
+                badge.textContent = offBadge;
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-forest-900 text-forest-400 border border-forest-700';
+                btn.className = 'w-full py-2 px-3 rounded-lg text-xs font-mono font-bold border border-forest-600 bg-forest-900 hover:bg-forest-800 text-forest-200 transition flex items-center justify-center gap-2';
+                dot.className = 'w-2 h-2 rounded-full bg-forest-600';
+                label.textContent = offBtnText;
+            }
+        }
+
+        // =========================================================================
+        // RENDER SIMULATION LAB (WHITE & BOTANICAL GREEN VIEW)
+        // =========================================================================
+        function renderSimulationLab() {
+            const pct = Math.round(state.waterLevel);
+            const liters = Math.round((state.waterLevel / 100) * state.tankCapacityLiters);
+
+            // Sync Sliders & Numeric Readouts
+            document.getElementById('lab-temp-slider').value = state.temperature;
+            document.getElementById('lab-temp-val').textContent = state.temperature.toFixed(1);
+            document.getElementById('lab-temp-trig-hint').textContent = state.thresholds.tempTrigger.toFixed(1);
+            document.getElementById('lab-thresh-temp').textContent = state.thresholds.tempTrigger.toFixed(1);
+
+            document.getElementById('lab-water-slider').value = pct;
+            document.getElementById('lab-water-val').textContent = pct;
+            document.getElementById('lab-water-liters').textContent = liters.toLocaleString();
+            document.getElementById('lab-water-cut-hint').textContent = state.thresholds.waterCutoff;
+            document.getElementById('lab-thresh-water').textContent = state.thresholds.waterCutoff;
+
+            document.getElementById('lab-uv-badge').textContent = `${state.uvLevel} (${state.uvIndex.toFixed(1)} UV)`;
+
+            // UV Buttons
+            ['LOW', 'OPTIMAL', 'HIGH'].forEach(lvl => {
+                const btn = document.getElementById(`lab-uv-${lvl.toLowerCase()}`);
+                if (state.uvLevel === lvl) {
+                    btn.className = 'py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-forest-600 bg-forest-600 text-white shadow transition';
+                } else {
+                    btn.className = 'py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-200 bg-white text-forest-700 hover:bg-emerald-50 transition';
+                }
+            });
+
+            // Speed Buttons
+            [1, 5, 10].forEach(spd => {
+                const btn = document.getElementById(`sim-speed-${spd}`);
+                if (state.simSpeed === spd) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-forest-600 text-white';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold text-forest-700 hover:bg-emerald-100';
+                }
+            });
+
+            // Digital Twin SVG Updates
+            const maxWaterH = 169;
+            const waterH = Math.max(4, (pct / 100) * maxWaterH);
+            const waterY = 217 - waterH;
+            document.getElementById('twin-water-rect').setAttribute('y', waterY.toFixed(1));
+            document.getElementById('twin-water-rect').setAttribute('height', waterH.toFixed(1));
+            document.getElementById('twin-water-pct').textContent = `${pct}%`;
+
+            const cutoffY = 217 - ((state.thresholds.waterCutoff / 100) * maxWaterH);
+            document.getElementById('twin-cutoff-line').setAttribute('y1', cutoffY.toFixed(1));
+            document.getElementById('twin-cutoff-line').setAttribute('y2', cutoffY.toFixed(1));
+
+            document.getElementById('twin-temp-badge').textContent = `TEMP: ${state.temperature.toFixed(1)}°C`;
+            document.getElementById('twin-uv-text').textContent = `UV: ${state.uvLevel}`;
+            document.getElementById('twin-sun-core').setAttribute('fill', state.uvLevel === 'HIGH' ? '#1f5c36' : (state.uvLevel === 'OPTIMAL' ? '#45a86a' : '#adebc3'));
+
+            const { pump, sprinkler, drip } = state.actuators;
+            document.getElementById('twin-pump-status').textContent = pump ? 'ACTIVE' : 'IDLE';
+            document.getElementById('twin-pump-box').setAttribute('fill', pump ? '#dcf7e5' : '#ffffff');
+
+            document.getElementById('twin-pipe-sprinkler').setAttribute('opacity', (pump && sprinkler) ? '1' : '0.2');
+            document.getElementById('twin-sprinkler-spray').setAttribute('opacity', (pump && sprinkler) ? '1' : '0');
+
+            document.getElementById('twin-pipe-drip').setAttribute('opacity', (pump && drip) ? '1' : '0.25');
+            document.getElementById('twin-drip-drops').setAttribute('opacity', (pump && drip) ? '1' : '0');
+
+            const activeList = [];
+            if (pump) activeList.push('Z1 PUMP');
+            if (pump && sprinkler) activeList.push('Z2 SPRINKLERS');
+            if (pump && drip) activeList.push('Z3 DRIP');
+            document.getElementById('twin-active-zones-label').textContent = activeList.length ? activeList.join(' + ') : 'NONE (STANDBY)';
+
+            // Lab Zone Buttons
+            const btnPump = document.getElementById('lab-btn-pump');
+            const btnSprink = document.getElementById('lab-btn-sprinkler');
+            const btnDrip = document.getElementById('lab-btn-drip');
+
+            btnPump.textContent = `Z1 PUMP: ${pump ? 'ACTIVE' : 'OFF'}`;
+            btnPump.className = pump
+                ? 'py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-forest-600 bg-forest-600 text-white shadow transition'
+                : 'py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-300 bg-emerald-50 text-forest-800 transition';
+
+            btnSprink.textContent = `Z2 SPRINKLER: ${sprinkler ? 'OPEN' : 'CLOSED'}`;
+            btnSprink.className = sprinkler
+                ? 'py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-forest-600 bg-forest-600 text-white shadow transition'
+                : 'py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-300 bg-emerald-50 text-forest-800 transition';
+
+            btnDrip.textContent = `Z3 DRIP: ${drip ? 'OPEN' : 'CLOSED'}`;
+            btnDrip.className = drip
+                ? 'py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-forest-600 bg-forest-600 text-white shadow transition'
+                : 'py-2.5 px-3 rounded-xl font-mono text-xs font-bold border border-emerald-300 bg-emerald-50 text-forest-800 transition';
+
+            // Rule Debugger Status Pills
+            const tankPass = state.waterLevel > state.thresholds.waterCutoff;
+            const tempTrig = state.temperature > state.thresholds.tempTrigger;
+            const uvTrig = state.thresholds.uvCompensation && state.uvLevel === 'HIGH';
+
+            const rTank = document.getElementById('rule-status-tank');
+            rTank.textContent = tankPass ? 'PASS' : 'LOCKED';
+            rTank.className = tankPass
+                ? 'px-2 py-0.5 rounded bg-forest-600 text-white font-bold'
+                : 'px-2 py-0.5 rounded bg-forest-900 text-forest-200 font-bold animate-pulse';
+
+            const rTemp = document.getElementById('rule-status-temp');
+            rTemp.textContent = tempTrig ? 'TRIGGERED' : 'FALSE';
+            rTemp.className = tempTrig
+                ? 'px-2 py-0.5 rounded bg-forest-600 text-white font-bold'
+                : 'px-2 py-0.5 rounded bg-white border border-emerald-300 text-forest-700 font-bold';
+
+            const rUv = document.getElementById('rule-status-uv');
+            rUv.textContent = uvTrig ? 'TRIGGERED' : 'FALSE';
+            rUv.className = uvTrig
+                ? 'px-2 py-0.5 rounded bg-forest-600 text-white font-bold'
+                : 'px-2 py-0.5 rounded bg-white border border-emerald-300 text-forest-700 font-bold';
+        }
+
+        // =========================================================================
+        // EVENT LOGGING & NON-INTRUSIVE TOAST NOTIFICATIONS
+        // =========================================================================
+        function logEvent(category, message) {
+            const now = new Date();
+            const timestamp = now.toTimeString().split(' ')[0];
+            eventLogs.unshift({ timestamp, category, message });
+            if (eventLogs.length > 50) eventLogs.pop();
+
+            renderEventLogs();
+        }
+
+        function renderEventLogs() {
+            const liveContainer = document.getElementById('event-log-container');
+            const simContainer = document.getElementById('sim-event-log-container');
+            document.getElementById('log-count-badge').textContent = `${eventLogs.length} EVENTS`;
+            document.getElementById('sim-log-count').textContent = `${eventLogs.length} EVENTS`;
+
+            if (eventLogs.length === 0) {
+                liveContainer.innerHTML = `<div class="text-forest-400/60 italic py-4 text-center">No events recorded in buffer.</div>`;
+                simContainer.innerHTML = `<div class="text-forest-600/70 italic py-4 text-center">No events recorded in buffer.</div>`;
+                return;
+            }
+
+            liveContainer.innerHTML = eventLogs.map(entry => {
+                const isAlert = entry.category === 'ALERT';
+                const tagClass = isAlert ? 'bg-forest-300 text-forest-950 font-bold' : 'bg-forest-800 text-forest-300 border border-forest-700';
+                return `
+                    <div class="flex items-start gap-2.5 py-1 border-b border-forest-900/80 last:border-none">
+                        <span class="text-forest-400/75 shrink-0">[${entry.timestamp}]</span>
+                        <span class="px-1.5 py-0.2 rounded text-[10px] shrink-0 ${tagClass}">${entry.category}</span>
+                        <span class="${isAlert ? 'text-forest-100 font-semibold' : 'text-forest-200/90'}">${entry.message}</span>
+                    </div>
+                `;
+            }).join('');
+
+            simContainer.innerHTML = eventLogs.map(entry => {
+                const isAlert = entry.category === 'ALERT';
+                const tagClass = isAlert ? 'bg-forest-800 text-white font-bold' : 'bg-emerald-100 text-forest-800 border border-emerald-300';
+                return `
+                    <div class="flex items-start gap-2.5 py-1 border-b border-emerald-200/70 last:border-none">
+                        <span class="text-forest-600 shrink-0">[${entry.timestamp}]</span>
+                        <span class="px-1.5 py-0.2 rounded text-[10px] shrink-0 ${tagClass}">${entry.category}</span>
+                        <span class="${isAlert ? 'text-forest-950 font-bold' : 'text-forest-800'}">${entry.message}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearEventLog() {
+            eventLogs = [];
+            renderEventLogs();
+        }
+
+        function showToast(title, body) {
+            const container = document.getElementById('toast-container');
+            const isSim = state.activeInterface === 'SIMULATION';
+            const toast = document.createElement('div');
+            toast.className = isSim
+                ? 'pointer-events-auto p-3.5 rounded-xl bg-white border-2 border-forest-600 shadow-xl text-forest-900 transition-all duration-300'
+                : 'pointer-events-auto p-3.5 rounded-xl bg-forest-900 border border-forest-400 shadow-2xl text-forest-100 transition-all duration-300';
+
+            toast.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-mono font-bold ${isSim ? 'text-forest-700' : 'text-forest-300'} uppercase tracking-wider">${title}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="${isSim ? 'text-forest-600 hover:text-forest-900' : 'text-forest-400 hover:text-forest-100'} text-xs font-mono">✕</button>
+                </div>
+                <p class="text-xs ${isSim ? 'text-forest-800' : 'text-forest-200/90'} mt-1">${body}</p>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
